@@ -1,0 +1,6 @@
+@Fillip_kursplassen_HostAddress = http://localhost:5156
+
+GET {{Fillip_kursplassen_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
