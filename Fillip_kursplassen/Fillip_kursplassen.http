@@ -1,10 +1,23 @@
 @baseUrl = http://localhost:5156
 
+
+### ================= AUTH =================
+
 ### Login as Ida (instructor, seeded) -> 200 + token
 POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 { "email": "ida@example.com", "password": "FillipIsAwsome123!" }
+
+> {% client.global.set("idaToken", response.body.token); %}
+
+### Login as Omar (instructor, seeded) -> 200 + token
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "omar@example.com", "password": "FillipIsAwsome123!" }
+
+> {% client.global.set("omarToken", response.body.token); %}
 
 ### Login as Nora (participant, seeded) -> 200 + token
 POST {{baseUrl}}/api/auth/login
@@ -12,13 +25,23 @@ Content-Type: application/json
 
 { "email": "nora@example.com", "password": "FillipIsAwsome123!" }
 
+> {% client.global.set("noraToken", response.body.token); %}
+
+### Login as Emil (participant, seeded) -> 200 + token
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "emil@example.com", "password": "FillipIsAwsome123!" }
+
+> {% client.global.set("emilToken", response.body.token); %}
+
 ### Register a new participant -> 201 + token (409 if run twice)
 POST {{baseUrl}}/api/auth/register
 Content-Type: application/json
 
 { "email": "test@example.com", "password": "Passord123!", "displayName": "Test Testesen" }
 
-### Validation error (bad email, short password, empty name) -> 400
+### VALIDATION ERROR: bad email, short password, empty name -> 400
 POST {{baseUrl}}/api/auth/register
 Content-Type: application/json
 
@@ -29,3 +52,133 @@ POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 { "email": "ida@example.com", "password": "wrong-password" }
+
+### ================= COURSES =================
+
+### List published, upcoming courses (no login needed) -> 200
+GET {{baseUrl}}/api/courses
+
+> {%
+    const byTitle = t => response.body.find(c => c.title === t).id;
+    client.global.set("pythonId", byTitle("Grunnleggende Python"));
+    client.global.set("sqlId", byTitle("Introduksjon til SQL"));
+%}
+
+### Course details: active registrations + available spots -> 200
+GET {{baseUrl}}/api/courses/{{pythonId}}
+
+### Ida's own courses, including drafts -> 200
+GET {{baseUrl}}/api/courses/mine
+Authorization: Bearer {{idaToken}}
+
+### Ida creates a course (becomes owner, Draft by default) -> 201
+POST {{baseUrl}}/api/courses
+Authorization: Bearer {{idaToken}}
+Content-Type: application/json
+
+{
+  "title": "Testkurs",
+  "description": "Et kurs laget fra .http-filen.",
+  "startsAtUtc": "2027-01-10T09:00:00Z",
+  "endsAtUtc": "2027-01-10T12:00:00Z",
+  "location": "Nettbasert",
+  "capacity": 5
+}
+
+> {% client.global.set("newCourseId", response.body.id); %}
+
+### Ida publishes her course -> 200
+PUT {{baseUrl}}/api/courses/{{newCourseId}}
+Authorization: Bearer {{idaToken}}
+Content-Type: application/json
+
+{
+  "title": "Testkurs",
+  "description": "Et kurs laget fra .http-filen.",
+  "startsAtUtc": "2027-01-10T09:00:00Z",
+  "endsAtUtc": "2027-01-10T12:00:00Z",
+  "location": "Nettbasert",
+  "capacity": 5,
+  "status": "Published"
+}
+
+### VALIDATION ERROR: empty title, end before start, capacity 0 -> 400
+POST {{baseUrl}}/api/courses
+Authorization: Bearer {{idaToken}}
+Content-Type: application/json
+
+{
+  "title": "",
+  "description": "Ugyldig",
+  "startsAtUtc": "2027-01-10T12:00:00Z",
+  "endsAtUtc": "2027-01-10T09:00:00Z",
+  "location": "Nettbasert",
+  "capacity": 0
+}
+
+### AUTHORIZATION ERROR: Ida tries to edit Omar's course -> 403
+PUT {{baseUrl}}/api/courses/{{sqlId}}
+Authorization: Bearer {{idaToken}}
+Content-Type: application/json
+
+{
+  "title": "Hacket",
+  "description": "Ida eier ikke dette kurset.",
+  "startsAtUtc": "2026-12-16T09:00:00Z",
+  "endsAtUtc": "2026-12-16T12:00:00Z",
+  "location": "Nettbasert",
+  "capacity": 2
+}
+
+### AUTHORIZATION ERROR: participant tries to create a course -> 403
+POST {{baseUrl}}/api/courses
+Authorization: Bearer {{noraToken}}
+Content-Type: application/json
+
+{
+  "title": "Nora sitt kurs",
+  "description": "Deltakere kan ikke opprette kurs.",
+  "startsAtUtc": "2027-01-10T09:00:00Z",
+  "endsAtUtc": "2027-01-10T12:00:00Z",
+  "location": "Nettbasert",
+  "capacity": 5
+}
+
+### No token on a protected endpoint -> 401
+GET {{baseUrl}}/api/registrations/mine
+
+### Omar tries to delete a course with active registrations -> 409
+DELETE {{baseUrl}}/api/courses/{{sqlId}}
+Authorization: Bearer {{omarToken}}
+
+### ================= REGISTRATIONS =================
+
+### Emil registers for a full course (SQL, 2/2) -> 409
+POST {{baseUrl}}/api/courses/{{sqlId}}/registrations
+Authorization: Bearer {{emilToken}}
+
+### Nora registers twice for the same course -> 409
+POST {{baseUrl}}/api/courses/{{pythonId}}/registrations
+Authorization: Bearer {{noraToken}}
+
+### Emil registers for Ida's new course -> 201
+POST {{baseUrl}}/api/courses/{{newCourseId}}/registrations
+Authorization: Bearer {{emilToken}}
+
+> {% client.global.set("emilRegistrationId", response.body.id); %}
+
+### Emil's own registrations -> 200
+GET {{baseUrl}}/api/registrations/mine
+Authorization: Bearer {{emilToken}}
+
+### AUTHORIZATION ERROR: Nora tries to cancel Emil's registration -> 403
+DELETE {{baseUrl}}/api/registrations/{{emilRegistrationId}}
+Authorization: Bearer {{noraToken}}
+
+### Emil cancels his own registration (frees the spot) -> 204
+DELETE {{baseUrl}}/api/registrations/{{emilRegistrationId}}
+Authorization: Bearer {{emilToken}}
+
+### Ida deletes her course (no active registrations left) -> 204
+DELETE {{baseUrl}}/api/courses/{{newCourseId}}
+Authorization: Bearer {{idaToken}}
