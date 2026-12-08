@@ -1,4 +1,6 @@
-﻿namespace Fillip_kursplassen.Tests;
+﻿using Xunit;
+
+namespace Fillip_kursplassen.Tests;
 
 public class UnitTest1
 {
