@@ -1,3 +1,5 @@
+using System;
+
 namespace Fillip_kursplassen.Entities;
 
 public class Registration

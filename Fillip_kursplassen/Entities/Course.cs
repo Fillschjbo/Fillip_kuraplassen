@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace Fillip_kursplassen.Entities;
 
 public enum CourseStatus { Draft, Published, Cancelled }
