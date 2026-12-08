@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using Fillip_kursplassen.Data;
 using Fillip_kursplassen.Entities;
 using Fillip_kursplassen.Errors;
@@ -13,7 +14,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 //Services
 builder.Services.AddOpenApi();
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 //Database
 var connectionString = builder.Configuration.GetConnectionString("Kursplassen")
@@ -55,6 +57,9 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ICourseService, CourseService>();
+builder.Services.AddScoped<IRegistrationService, RegistrationService>();
+builder.Services.AddSingleton(TimeProvider.System);
 
 var app = builder.Build();
 
