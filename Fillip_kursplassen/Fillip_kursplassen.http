@@ -1,6 +1,31 @@
-@Fillip_kursplassen_HostAddress = http://localhost:5156
+@baseUrl = http://localhost:5156
 
-GET {{Fillip_kursplassen_HostAddress}}/weatherforecast/
-Accept: application/json
+### Login as Ida (instructor, seeded) -> 200 + token
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
 
-###
+{ "email": "ida@example.com", "password": "FillipIsAwsome123!" }
+
+### Login as Nora (participant, seeded) -> 200 + token
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "nora@example.com", "password": "FillipIsAwsome123!" }
+
+### Register a new participant -> 201 + token (409 if run twice)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{ "email": "test@example.com", "password": "Passord123!", "displayName": "Test Testesen" }
+
+### Validation error (bad email, short password, empty name) -> 400
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{ "email": "not-an-email", "password": "123", "displayName": "" }
+
+### Wrong password -> 401
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "ida@example.com", "password": "wrong-password" }
