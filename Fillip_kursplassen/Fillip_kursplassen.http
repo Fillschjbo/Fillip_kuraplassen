@@ -182,3 +182,14 @@ Authorization: Bearer {{emilToken}}
 ### Ida deletes her course (no active registrations left) -> 204
 DELETE {{baseUrl}}/api/courses/{{newCourseId}}
 Authorization: Bearer {{idaToken}}
+
+### ================= OPERATIONS =================
+
+### Health check -> 200 Healthy
+GET {{baseUrl}}/health
+
+### Rate limiting: run this 6 times within a minute -> 429 on the 6th
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "ida@example.com", "password": "wrong-password" }
