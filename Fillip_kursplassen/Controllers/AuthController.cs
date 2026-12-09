@@ -1,11 +1,13 @@
 using Fillip_kursplassen.Dtos;
 using Fillip_kursplassen.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Fillip_kursplassen.Controllers;
 
 [ApiController]
 [Route("api/auth")]
+[EnableRateLimiting("auth")]
 [Produces("application/json")]
 public class AuthController(IAuthService authService) : ControllerBase
 {
