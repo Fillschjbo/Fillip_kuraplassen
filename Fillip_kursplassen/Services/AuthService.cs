@@ -7,9 +7,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Fillip_kursplassen.Services;
 
+/// <summary>Creates accounts and logs users in.</summary>
 public interface IAuthService
 {
+    /// <summary>Creates a participant account with a hashed password and returns a JWT.</summary>
+    /// <param name="request">Email, password and display name.</param>
+    /// <exception cref="Fillip_kursplassen.Errors.ConflictException">The email is already registered.</exception>
     Task<AuthResponse> RegisterAsync(RegisterRequest request);
+
+    /// <summary>Verifies email and password and returns a JWT.</summary>
+    /// <param name="request">Email and password.</param>
+    /// <exception cref="Fillip_kursplassen.Errors.UnauthorizedException">The email is unknown or the password is wrong.</exception>
     Task<AuthResponse> LoginAsync(LoginRequest request);
 }
 

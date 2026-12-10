@@ -8,8 +8,12 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Fillip_kursplassen.Services;
 
+/// <summary>Creates signed JWTs.</summary>
 public interface ITokenService
 {
+    /// <summary>Creates a JWT with the user's id, email and role.</summary>
+    /// <param name="user">The user the token is for.</param>
+    /// <returns>The token and when it expires (UTC).</returns>
     (string Token, DateTime ExpiresAtUtc) CreateToken(User user);
 }
 

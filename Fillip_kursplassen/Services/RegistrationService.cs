@@ -7,10 +7,26 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Fillip_kursplassen.Services;
 
+/// <summary>Business rules for registrations, including the RegistrationOwner check.</summary>
 public interface IRegistrationService
 {
+    /// <summary>Registers the participant on a course without ever overbooking it.</summary>
+    /// <param name="courseId">The id of the course.</param>
+    /// <param name="participantId">The id of the logged-in participant.</param>
+    /// <exception cref="Fillip_kursplassen.Errors.NotFoundException">The course does not exist or is a draft.</exception>
+    /// <exception cref="Fillip_kursplassen.Errors.ConflictException">The course is full, started or cancelled, or the participant is already registered.</exception>
     Task<RegistrationResponse> RegisterAsync(Guid courseId, Guid participantId);
+
+    /// <summary>Returns the participant's own registrations with course information.</summary>
+    /// <param name="participantId">The id of the logged-in participant.</param>
     Task<IReadOnlyList<RegistrationResponse>> GetMineAsync(Guid participantId);
+
+    /// <summary>Cancels the participant's own registration and frees the spot.</summary>
+    /// <param name="registrationId">The id of the registration.</param>
+    /// <param name="participantId">The id of the logged-in participant.</param>
+    /// <exception cref="Fillip_kursplassen.Errors.NotFoundException">The registration does not exist.</exception>
+    /// <exception cref="Fillip_kursplassen.Errors.ForbiddenException">The registration belongs to another participant.</exception>
+    /// <exception cref="Fillip_kursplassen.Errors.ConflictException">The registration is already cancelled.</exception>
     Task CancelAsync(Guid registrationId, Guid participantId);
 }
 
