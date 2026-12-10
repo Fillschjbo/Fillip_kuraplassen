@@ -6,13 +6,42 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Fillip_kursplassen.Services;
 
+/// <summary>Business rules for courses, including the CourseOwner check.</summary>
 public interface ICourseService
 {
+    /// <summary>Returns published courses that have not started, ordered by start time.</summary>
     Task<IReadOnlyList<CourseSummaryResponse>> GetPublishedUpcomingAsync();
+
+    /// <summary>Returns every course the instructor owns, including drafts and cancelled courses.</summary>
+    /// <param name="ownerId">The id of the instructor.</param>
     Task<IReadOnlyList<CourseDetailsResponse>> GetOwnedAsync(Guid ownerId);
+
+    /// <summary>Returns course details. Drafts and cancelled courses are only returned to their owner.</summary>
+    /// <param name="courseId">The id of the course.</param>
+    /// <param name="currentUserId">The id of the logged-in user, or null for anonymous callers.</param>
+    /// <exception cref="Fillip_kursplassen.Errors.NotFoundException">The course does not exist or is not visible to the caller.</exception>
     Task<CourseDetailsResponse> GetByIdAsync(Guid courseId, Guid? currentUserId);
+
+    /// <summary>Creates a course owned by the instructor. Defaults to Draft if no status is given.</summary>
+    /// <param name="ownerId">The id of the instructor who becomes the owner.</param>
+    /// <param name="request">The course data.</param>
     Task<CourseDetailsResponse> CreateAsync(Guid ownerId, CourseRequest request);
+
+    /// <summary>Updates a course the instructor owns.</summary>
+    /// <param name="courseId">The id of the course.</param>
+    /// <param name="ownerId">The id of the logged-in instructor.</param>
+    /// <param name="request">The new course data.</param>
+    /// <exception cref="Fillip_kursplassen.Errors.NotFoundException">The course does not exist.</exception>
+    /// <exception cref="Fillip_kursplassen.Errors.ForbiddenException">The instructor does not own the course.</exception>
+    /// <exception cref="Fillip_kursplassen.Errors.ConflictException">The new capacity is lower than the number of active registrations.</exception>
     Task<CourseDetailsResponse> UpdateAsync(Guid courseId, Guid ownerId, CourseRequest request);
+
+    /// <summary>Deletes a course the instructor owns, if it has no active registrations.</summary>
+    /// <param name="courseId">The id of the course.</param>
+    /// <param name="ownerId">The id of the logged-in instructor.</param>
+    /// <exception cref="Fillip_kursplassen.Errors.NotFoundException">The course does not exist.</exception>
+    /// <exception cref="Fillip_kursplassen.Errors.ForbiddenException">The instructor does not own the course.</exception>
+    /// <exception cref="Fillip_kursplassen.Errors.ConflictException">The course has active registrations.</exception>
     Task DeleteAsync(Guid courseId, Guid ownerId);
 }
 
